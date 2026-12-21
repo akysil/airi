@@ -13,6 +13,7 @@ import { toast } from 'vue-sonner'
 
 import { electronShortcutList, electronShortcutRegister, electronShortcutTriggered, electronShortcutUnregister } from '../../shared/eventa'
 import { isSafeSpotlightAccelerator } from '../../shared/spotlight-shortcut'
+import { useShownChatSession } from './use-shown-chat-session'
 
 // The settings that this module reads and writes.
 defineDeviceSetting('hearing', 'push-to-talk-shortcut')
@@ -52,7 +53,8 @@ export function usePushToTalkShortcutSettings() {
 /**
  * Registers the global Push to Talk hold shortcut while the Hearing input mode is `push-to-talk`, and drives the voice host with it.
  *
- * Call it once in the stage window, which owns the voice host. Key down begins a speech input for the active session.
+ * Call it once in the stage window, which owns the voice host. Key down begins a speech input for the session of the
+ * chat that showed last, in any window. While no window shows a chat, it uses the active session of the stage window.
  * Key up ends it. The uiohook driver in the main process delivers both phases and suppresses key repeats.
  * Scope disposal cancels a running hold and removes the registration.
  */
@@ -63,6 +65,7 @@ export function usePushToTalkShortcut() {
   const unregister = useElectronEventaInvoke(electronShortcutUnregister)
   const hold = useVoicePushToTalk({
     onUnconfigured: () => toast(t('stage.chat.voice-composer.configure-title'), { description: t('stage.chat.voice-composer.configure-description') }),
+    sessionId: useShownChatSession(),
   })
   let disposed = false
   /** Registration changes run in order. Two concurrent registrations for one ID would fail with `duplicate-id`. */
